@@ -1,2 +1,104 @@
 # Home-SOC-Lab
 Personal SOC lab integrating Splunk Enterprise, Suricata IDS, Kali Linux, and custom threat detection rules.
+A hands-on security operations lab built on Kali Linux to develop practical skills in SIEM administration, network monitoring, detection engineering, and security investigations.
+
+## Project overview
+
+I repurposed an older MacBook Air with 8 GB of RAM as a dedicated cybersecurity workstation. My goal is to understand how security tools work together, from collecting network and endpoint telemetry to detecting and investigating suspicious activity.
+
+This is an ongoing learning project, not a production SOC. All testing is limited to systems and networks I own or am authorized to monitor.
+
+## Technology stack
+
+| Tool | Purpose |
+| --- | --- |
+| Kali Linux | Security workstation and Linux administration |
+| Splunk Enterprise | Log ingestion, indexing, SPL searches, dashboards, and scheduled alerts |
+| Suricata | Passive network intrusion detection and EVE JSON telemetry |
+| Wireshark | Packet capture and network forensics |
+| systemd | Service startup and lifecycle management |
+| Rsyslog | Local authentication log collection |
+
+## Architecture
+
+```mermaid
+flowchart TD
+    A[Authorized network traffic] --> B[Suricata IDS - wlan0]
+    B --> C[EVE JSON logs]
+    D[Linux authentication activity] --> E[Rsyslog - auth.log]
+    C --> F[Splunk Enterprise]
+    E --> F
+    F --> G[Dashboard Studio]
+    F --> H[SPL detection searches]
+    H --> I[Scheduled alerts]
+```
+
+Suricata monitors traffic visible to the workstation's network interface. This does not provide full visibility across the home network without additional capture infrastructure, such as port mirroring.
+
+## Implementation
+
+- Installed Splunk Enterprise locally and configured automatic startup using systemd under a non-root account.
+- Restricted Splunk Web and the management API to loopback access.
+- Investigated and repaired a service restart loop caused by incorrect file ownership.
+- Configured custom indexes and verified live Linux authentication log ingestion.
+- Built a custom SOC dashboard in Dashboard Studio using JSON and SPL.
+- Configured Suricata for live network monitoring and connected its EVE JSON logs to Splunk (`index=suricata`, sourcetype `_json`).
+- Created and tested a custom ICMP detection rule, and configured a scheduled Splunk alert.
+
+## Detection case study: ICMP activity
+
+The purpose of this test was to validate the full detection pipeline from live network traffic to a SIEM alert. ICMP echo requests are not inherently malicious; this is a controlled functional test rather than a confirmed security incident.
+
+| Attribute | Recorded lab result |
+| --- | --- |
+| Detection name | LOCAL SOC LAB ICMP Ping Detected |
+| Suricata signature ID | 1000001 |
+| Suricata severity | 3 |
+| Observed alerts | 4 |
+| Splunk alert schedule | Every five minutes (`*/5 * * * *`) |
+
+Example investigation query for the custom signature:
+
+```spl
+index=suricata
+| spath
+| search event_type=alert alert.signature_id=1000001
+| table _time src_ip dest_ip proto alert.signature alert.severity
+```
+
+The test generated Suricata alerts that were indexed in Splunk, and a scheduled Splunk alert was observed to trigger. The query above is a reproducible example; the exact saved alert configuration and supporting screenshots will be added separately.
+
+## Troubleshooting case study: Splunk startup failure
+
+**Symptom:** systemd briefly reported Splunk as running, but its web interface was unreachable and its expected ports were not listening.
+
+**Investigation:** I used `systemctl`, `journalctl`, `ss`, `curl`, and Linux file ownership checks to narrow down the failure. The logs reported permission errors, and critical Splunk files were owned by root while the service ran as a non-root account.
+
+**Remediation:** I stopped the service, corrected ownership within the lab installation, and restarted it without broadly weakening file permissions.
+
+**Validation:** Splunk Web returned an HTTP 303 redirect, and the service subsequently operated normally. I also investigated recurring internal Splunk errors separately from the resolved startup problem.
+
+## Project status
+
+- [x] Kali Linux and Splunk Enterprise installation
+- [x] Persistent service startup and startup troubleshooting
+- [x] Custom SOC dashboard
+- [x] Live Linux authentication logs
+- [x] Live Suricata telemetry ingestion
+- [x] Custom ICMP detection test
+- [x] Scheduled Splunk alert validation
+- [ ] Publish redacted screenshots and exact configuration files
+- [ ] Integrate Zeek and Auditd
+- [ ] Explore SPAN/port mirroring for broader authorized lab visibility
+- [ ] Expand detection coverage and map relevant detections to MITRE ATT&CK
+- [ ] Document additional investigations and incident response workflows
+- [ ] Further harden TLS certificate verification and review embedded database network exposure
+
+## Lessons learned
+
+- A running service is not necessarily a healthy application; verify its ports and application response.
+- Correct file ownership rather than granting unrestricted permissions or running everything as root.
+- A SIEM only has visibility into the data sources it receives; an empty dashboard is not proof that no threats exist.
+- Validate detections with controlled traffic before relying on alerts.
+
+I built this lab with guided learning and troubleshooting assistance, and continue to practice reproducing the configuration and explaining the underlying concepts independently.
