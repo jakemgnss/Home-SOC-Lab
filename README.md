@@ -102,3 +102,29 @@ The test generated Suricata alerts that were indexed in Splunk, and a scheduled 
 - Validate detections with controlled traffic before relying on alerts.
 
 I built this lab with guided learning and troubleshooting assistance, and continue to practice reproducing the configuration and explaining the underlying concepts independently.
+
+## Project Screenshots
+
+### 1. SOC Operations Center
+
+Custom Splunk Dashboard Studio interface displaying security events, IDS alerts, network activity, data source coverage and SIEM health.
+
+![SOC Dashboard](screenshots/01-soc-dashboard.png)
+
+### 2. Live Suricata Telemetry
+
+Successfully ingested 4,206 network events from Suricata's EVE JSON logs into Splunk Enterprise.
+
+![Suricata Telemetry](screenshots/02-suricata-splunk-telemetry.png)
+
+### 3. Custom ICMP Detection
+
+Validated a custom Suricata detection rule (SID 1000001) by generating controlled ICMP traffic and investigating four matching events using SPL.
+
+![ICMP Detection](screenshots/03-custom-icmp-detection.png)
+
+### 4. Automated Security Alerting
+
+Successfully validated a scheduled Splunk alert triggered by the custom ICMP detection.
+
+![Triggered Alert](screenshots/04-triggered-splunk-alert.png)
