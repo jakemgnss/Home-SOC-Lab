@@ -102,3 +102,61 @@ The test generated Suricata alerts that were indexed in Splunk, and a scheduled 
 - Validate detections with controlled traffic before relying on alerts.
 
 I built this lab with guided learning and troubleshooting assistance, and continue to practice reproducing the configuration and explaining the underlying concepts independently.
+
+---
+
+## Project Screenshots
+
+### 01 — SOC Operations Center
+
+Custom Splunk Dashboard Studio interface built using JSON and SPL, displaying security events, intrusion detection alerts, network activity, data source coverage, and SIEM health.
+
+- 4,974 security events
+- 49 IDS alerts
+- Live Linux and Suricata telemetry
+
+![SOC Operations Center](screenshots/01-soc-dashboard.png)
+
+---
+
+### 02 — Live Suricata Telemetry
+
+Successfully integrated Suricata's EVE JSON logs into Splunk Enterprise, validating continuous network security monitoring and structured event ingestion.
+
+- 4,206 indexed events
+- Source: /var/log/suricata/eve.json
+- Sourcetype: _json
+- Index: suricata
+
+![Suricata Telemetry](screenshots/02-suricata-splunk-telemetry.png)
+
+---
+
+### 03 — Custom ICMP Detection
+
+Developed and validated a custom Suricata detection rule using controlled ICMP traffic. Investigated the resulting events within Splunk using SPL.
+
+- Signature: LOCAL SOC LAB ICMP Ping Detected
+- Signature ID: 1000001
+- Protocol: ICMP
+- Severity: 3
+- Successfully detected four matching events
+
+![Custom ICMP Detection](screenshots/03-custom-icmp-detection.png)
+
+---
+
+### 04 — Automated Security Alerting
+
+Configured and validated a scheduled Splunk alert, demonstrating the complete detection pipeline from network activity to IDS detection, SIEM ingestion, and automated alerting.
+
+- Alert: SOC - ICMP Detection
+- Type: Scheduled
+- Severity: Low
+- Mode: Digest
+
+![Triggered Splunk Alert](screenshots/04-triggered-splunk-alert.png)
+
+---
+
+*Network identifiers and sensitive system information have been redacted for operational security. All testing was conducted within an authorized home lab environment.*
