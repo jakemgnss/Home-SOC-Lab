@@ -1,0 +1,11 @@
+# Home SOC Lab - Custom Suricata Detection Rules
+# Rule: ICMP Echo Request Detection
+# Purpose: Validate the Suricata-to-Splunk detection pipeline.
+# SID: 1000001
+# Priority: Low
+#
+# Destination IP has been anonymized for public documentation.
+# Replace 192.0.2.1 with your authorized lab target before testing.
+# Ensure HOME_NET is configured for your local network.
+
+alert icmp $HOME_NET any -> 192.0.2.1 any (msg:"LOCAL SOC LAB ICMP Ping Detected"; itype:8; sid:1000001; rev:1; priority:3;)
