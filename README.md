@@ -160,3 +160,34 @@ Configured and validated a scheduled Splunk alert, demonstrating the complete de
 ---
 
 *Network identifiers and sensitive system information have been redacted for operational security. All testing was conducted within an authorized home lab environment.*
+
+## Splunk Dashboard Configuration
+
+The SOC Operations Center dashboard was built using Splunk
+Dashboard Studio, JSON, and Search Processing Language (SPL).
+
+The configuration includes 13 visualizations and 13 data
+sources covering network monitoring, authentication activity,
+intrusion detection, data ingestion, and SIEM health.
+
+[View Dashboard JSON Configuration](splunk/soc-dashboard.json)
+
+### Deployment
+
+1. Create a new Dashboard Studio dashboard in Splunk Enterprise.
+2. Open the source editor.
+3. Import the provided JSON configuration.
+4. Configure the required indexes and data inputs.
+5. Save and validate the dashboard.
+
+### Required Security Indexes
+
+- linux
+- suricata
+- zeek
+- auditd
+- network
+- lab
+
+Linux and Suricata ingestion have been validated. Additional
+data source integrations are planned for future development.
