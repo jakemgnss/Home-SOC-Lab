@@ -191,3 +191,16 @@ intrusion detection, data ingestion, and SIEM health.
 
 Linux and Suricata ingestion have been validated. Additional
 data source integrations are planned for future development.
+
+## Technical Skills Demonstrated
+
+- Linux system administration and service management
+- Network monitoring and TCP/IP analysis
+- SIEM configuration and administration
+- Root cause analysis and technical troubleshooting
+- Log ingestion and structured JSON parsing
+- Search Processing Language (SPL)
+- IDS configuration and detection engineering
+- Automated alerting and event correlation
+- Technical documentation and version control
+- Security hardening and least privilege
