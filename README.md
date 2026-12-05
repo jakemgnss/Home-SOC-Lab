@@ -204,3 +204,28 @@ data source integrations are planned for future development.
 - Automated alerting and event correlation
 - Technical documentation and version control
 - Security hardening and least privilege
+
+## Custom Suricata Detection Rules
+
+[View Custom Detection Rules](suricata/local.rules)
+
+The custom detection rule identifies ICMP echo requests
+originating from the configured HOME_NET and directed
+toward an authorized lab target.
+
+### Detection Validation
+
+- Generated four controlled ICMP echo requests.
+- Confirmed Suricata generated four matching alerts.
+- Verified successful ingestion into Splunk Enterprise.
+- Investigated the events using SPL.
+- Validated automated scheduled alerting.
+
+### Detection Limitations
+
+ICMP echo requests are not inherently malicious. This rule
+was designed to validate the detection pipeline rather than
+identify a confirmed security incident.
+
+The destination IP address has been anonymized for public
+documentation and must be replaced before deployment.
