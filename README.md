@@ -66,7 +66,7 @@ index=suricata
 | table _time src_ip dest_ip proto alert.signature alert.severity
 ```
 
-The test generated Suricata alerts that were indexed in Splunk, and a scheduled Splunk alert was observed to trigger. The query above is a reproducible example; the exact saved alert configuration and supporting screenshots will be added separately.
+The test generated Suricata alerts that were indexed in Splunk, and a scheduled Splunk alert was observed to trigger. The query above is a reproducible example; supporting screenshots are included below. The exact saved alert configuration is not yet published.
 
 ## Troubleshooting case study: Splunk startup failure
 
@@ -78,6 +78,18 @@ The test generated Suricata alerts that were indexed in Splunk, and a scheduled 
 
 **Validation:** Splunk Web returned an HTTP 303 redirect, and the service subsequently operated normally. I also investigated recurring internal Splunk errors separately from the resolved startup problem.
 
+## Investigation and troubleshooting reports
+
+The following case studies document actual lab observations, guided troubleshooting, validation steps and unresolved questions. They do not represent confirmed compromises or production incidents.
+
+| Resource | Focus |
+| --- | --- |
+| [SPL detection query library](splunk/detection-queries.spl) | Ten lab-tested searches for detection, investigation and SIEM health |
+| [Kali DHCP alert triage](investigations/001-kali-dhcp-alert.md) | High-priority alert review and environmental context |
+| [EtherType alert flood](investigations/002-ethertype-alert-flood.md) | Alert-volume analysis, data quality and recovery validation |
+| [Wireless connectivity](troubleshooting/wireless-connectivity.md) | ARP, wireless bands and NetworkManager |
+| [Splunk service recovery](troubleshooting/splunk-service-recovery.md) | systemd, permissions and application health |
+
 ## Project status
 
 - [x] Kali Linux and Splunk Enterprise installation
@@ -87,7 +99,10 @@ The test generated Suricata alerts that were indexed in Splunk, and a scheduled 
 - [x] Live Suricata telemetry ingestion
 - [x] Custom ICMP detection test
 - [x] Scheduled Splunk alert validation
-- [ ] Publish redacted screenshots and exact configuration files
+- [x] Publish initial redacted screenshots, dashboard JSON and custom rule
+- [x] Publish validated SPL query library and initial investigation and troubleshooting reports
+- [ ] Publish validated Dashboard V2 JSON and updated redacted screenshots
+- [ ] Document exact scheduled alert configuration and review historical screenshot exposure
 - [ ] Integrate Zeek and Auditd
 - [ ] Explore SPAN/port mirroring for broader authorized lab visibility
 - [ ] Expand detection coverage and map relevant detections to MITRE ATT&CK
