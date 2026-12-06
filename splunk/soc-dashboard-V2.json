@@ -1,0 +1,502 @@
+{
+    "title": "SOC Operations Center",
+    "description": "KALI LINUX | Security monitoring and SIEM health. Zero events does not establish that a sensor is connected or a system is safe.",
+    "inputs": {
+        "input_global_trp": {
+            "options": {
+                "defaultValue": "-24h,now",
+                "token": "global_time"
+            },
+            "title": "Investigation time range",
+            "type": "input.timerange"
+        }
+    },
+    "defaults": {
+        "dataSources": {
+            "ds.search": {
+                "options": {
+                    "queryParameters": {
+                        "earliest": "$global_time.earliest$",
+                        "latest": "$global_time.latest$"
+                    }
+                }
+            },
+            "ds.spl2": {
+                "options": {
+                    "queryParameters": {
+                        "earliest": "$global_time.earliest$",
+                        "latest": "$global_time.latest$"
+                    }
+                }
+            }
+        },
+        "visualizations": {
+            "global": {
+                "showProgressBar": true
+            }
+        }
+    },
+    "visualizations": {
+        "viz_1ONfLitJ": {
+            "dataSources": {
+                "primary": "ds_rg6LSwiZ"
+            },
+            "options": {
+                "count": 30,
+                "dataOverlayMode": "none",
+                "drilldown": "none",
+                "showInternalFields": false,
+                "showRowNumbers": false
+            },
+            "title": "Recent Network Intrusion Detection Alerts",
+            "type": "splunk.table"
+        },
+        "viz_SnjWGrhT": {
+            "dataSources": {
+                "primary": "ds_xl8Rtkz0"
+            },
+            "options": {
+                "count": 20,
+                "dataOverlayMode": "none",
+                "drilldown": "none",
+                "showInternalFields": false,
+                "showRowNumbers": false
+            },
+            "title": "IDS alerts by severity",
+            "type": "splunk.table"
+        },
+        "viz_auth": {
+            "dataSources": {
+                "primary": "ds_auth"
+            },
+            "description": "Linux authentication messages",
+            "options": {
+                "backgroundColor": "#192330",
+                "majorColor": "#FBBF24",
+                "trendDisplay": "off"
+            },
+            "title": "Failed authentications",
+            "type": "splunk.singlevalue"
+        },
+        "viz_coverage": {
+            "dataSources": {
+                "primary": "ds_coverage"
+            },
+            "description": "No events may mean missing ingestion",
+            "options": {
+                "backgroundColor": "#192330"
+            },
+            "title": "Data source coverage",
+            "type": "splunk.table"
+        },
+        "viz_dest": {
+            "dataSources": {
+                "primary": "ds_dest"
+            },
+            "description": "Suricata flow records, if enabled",
+            "options": {
+                "backgroundColor": "#192330"
+            },
+            "title": "Top network destinations",
+            "type": "splunk.bar"
+        },
+        "viz_errors": {
+            "dataSources": {
+                "primary": "ds_errors"
+            },
+            "description": "Internal ERROR and FATAL events, parsed from raw splunkd.log severity.",
+            "options": {
+                "backgroundColor": "#192330",
+                "majorColor": "#C4B5FD",
+                "trendDisplay": "off"
+            },
+            "title": "Splunk errors",
+            "type": "splunk.singlevalue"
+        },
+        "viz_events": {
+            "dataSources": {
+                "primary": "ds_events"
+            },
+            "description": "Custom security indexes",
+            "options": {
+                "backgroundColor": "#192330",
+                "majorColor": "#63B3ED",
+                "trendDisplay": "off"
+            },
+            "title": "Security events",
+            "type": "splunk.singlevalue"
+        },
+        "viz_health": {
+            "dataSources": {
+                "primary": "ds_health"
+            },
+            "description": "Recent ERROR and FATAL messages from splunkd.log.",
+            "options": {
+                "backgroundColor": "#192330"
+            },
+            "title": "Recent Splunk errors",
+            "type": "splunk.table"
+        },
+        "viz_ids": {
+            "dataSources": {
+                "primary": "ds_ids"
+            },
+            "description": "Suricata alerts, not confirmed incidents",
+            "options": {
+                "backgroundColor": "#192330",
+                "majorColor": "#F87171",
+                "trendDisplay": "off"
+            },
+            "title": "IDS alerts",
+            "type": "splunk.singlevalue"
+        },
+        "viz_ingest": {
+            "dataSources": {
+                "primary": "ds_ingest"
+            },
+            "description": "Reported license usage in MiB (1 MiB = 1,048,576 bytes). Missing days are not assumed to be zero.",
+            "options": {
+                "backgroundColor": "#192330"
+            },
+            "title": "Daily indexed volume (MiB)",
+            "type": "splunk.column"
+        },
+        "viz_oSeYShyX": {
+            "dataSources": {
+                "primary": "ds_nIpjUB55"
+            },
+            "options": {
+                "count": 20,
+                "dataOverlayMode": "none",
+                "drilldown": "none",
+                "showInternalFields": false,
+                "showRowNumbers": false
+            },
+            "title": "IDS alerts count",
+            "type": "splunk.table"
+        },
+        "viz_recent": {
+            "dataSources": {
+                "primary": "ds_recent"
+            },
+            "description": "Latest indexed security telemetry",
+            "options": {
+                "backgroundColor": "#192330"
+            },
+            "title": "Recent security events",
+            "type": "splunk.table"
+        },
+        "viz_severity": {
+            "dataSources": {
+                "primary": "ds_severity"
+            },
+            "description": "Suricata rule priority",
+            "options": {
+                "backgroundColor": "#192330"
+            },
+            "title": "IDS alert priorities",
+            "type": "splunk.bar"
+        },
+        "viz_timeline": {
+            "dataSources": {
+                "primary": "ds_timeline"
+            },
+            "description": "Events per hour",
+            "options": {
+                "backgroundColor": "#192330",
+                "seriesColors": [
+                    "#63B3ED",
+                    "#FBBF24",
+                    "#F87171",
+                    "#34D399",
+                    "#C4B5FD",
+                    "#94A3B8"
+                ]
+            },
+            "title": "Security activity over time",
+            "type": "splunk.line"
+        }
+    },
+    "dataSources": {
+        "ds_auth": {
+            "name": "Failed authentications",
+            "options": {
+                "query": "index=linux (\"Failed password\" OR \"authentication failure\" OR \"Failed publickey\") | stats count"
+            },
+            "type": "ds.search"
+        },
+        "ds_coverage": {
+            "name": "Data source coverage",
+            "options": {
+                "query": "| tstats count where (index=linux OR index=suricata OR index=zeek OR index=auditd OR index=network OR index=lab OR index=_internal OR index=_audit) by index | append [| makeresults | eval index=split(\"linux,suricata,zeek,auditd,network,lab,_internal,_audit\",\",\") | mvexpand index | eval count=0 | fields index count] | stats sum(count) as Events by index | eval Status=if(Events>0,\"Events present\",\"No events in range\") | rename index as Index | table Index Events Status"
+            },
+            "type": "ds.search"
+        },
+        "ds_dest": {
+            "name": "Top network destinations",
+            "options": {
+                "query": "index=suricata event_type=flow\n| eval Destination=mvdedup(dest_ip)\n| stats count AS Flows by Destination\n| sort 10 - Flows"
+            },
+            "type": "ds.search"
+        },
+        "ds_errors": {
+            "name": "Splunk errors",
+            "options": {
+                "query": "index=_internal source=*splunkd.log (ERROR OR FATAL)\n| rex field=_raw \"^\\S+\\s+\\S+\\s+[+-]\\d{4}\\s+(?<soc_severity>ERROR|FATAL)\\s+(?<soc_component>\\S+)\"\n| where isnotnull(soc_severity)\n| stats count AS Errors"
+            },
+            "type": "ds.search"
+        },
+        "ds_events": {
+            "name": "Security events",
+            "options": {
+                "query": "(index=linux OR index=suricata OR index=zeek OR index=auditd OR index=network OR index=lab) | stats count"
+            },
+            "type": "ds.search"
+        },
+        "ds_health": {
+            "name": "Recent Splunk errors",
+            "options": {
+                "query": "index=_internal source=*splunkd.log (ERROR OR FATAL)\n| rex field=_raw \"^\\S+\\s+\\S+\\s+[+-]\\d{4}\\s+(?<soc_severity>ERROR|FATAL)\\s+(?<soc_component>\\S+)\"\n| where isnotnull(soc_severity)\n| sort 20 - _time\n| table _time host soc_component soc_severity _raw"
+            },
+            "type": "ds.search"
+        },
+        "ds_ids": {
+            "name": "IDS alerts",
+            "options": {
+                "query": "index=suricata event_type=alert\n| stats count AS Alerts"
+            },
+            "type": "ds.search"
+        },
+        "ds_ingest": {
+            "name": "Daily indexed volume (MiB)",
+            "options": {
+                "query": "index=_internal source=*license_usage.log type=Usage\n| bin _time span=1d\n| stats sum(b) AS Bytes by _time\n| eval MiB=round(Bytes/1024/1024,2)\n| table _time MiB\n| sort _time"
+            },
+            "type": "ds.search"
+        },
+        "ds_nIpjUB55": {
+            "name": "IDS alerts count",
+            "options": {
+                "query": "index=suricata event_type=alert\n| stats count AS Alerts",
+                "queryParameters": {
+                    "earliest": "$global_time.earliest$",
+                    "latest": "$global_time.latest$",
+                    "sampleRatio": 1
+                }
+            },
+            "type": "ds.search"
+        },
+        "ds_recent": {
+            "name": "Recent security events",
+            "options": {
+                "query": "(index=linux OR index=suricata OR index=zeek OR index=auditd OR index=network OR index=lab) | head 30 | table _time host index sourcetype _raw"
+            },
+            "type": "ds.search"
+        },
+        "ds_rg6LSwiZ": {
+            "name": "Recent Network Intrusion Detection Alerts search",
+            "options": {
+                "query": "index=suricata event_type=alert\n| sort 30 - _time\n| eval Signature=mvdedup('alert.signature'), Severity=mvindex('alert.severity',0)\n| table _time src_ip dest_ip proto Signature Severity",
+                "queryParameters": {
+                    "earliest": "$global_time.earliest$",
+                    "latest": "$global_time.latest$",
+                    "sampleRatio": 1
+                }
+            },
+            "type": "ds.search"
+        },
+        "ds_severity": {
+            "name": "IDS alert priorities",
+            "options": {
+                "query": "index=suricata\n| spath input=_raw path=event_type output=ids_event_type\n| search ids_event_type=alert\n| spath input=_raw path=alert.severity output=ids_severity\n| eval Priority=case(\n    ids_severity=\"1\",\"1 - High\",\n    ids_severity=\"2\",\"2 - Medium\",\n    ids_severity=\"3\",\"3 - Low\",\n    true(),\"Unknown\"\n)\n| stats count AS Alerts by Priority\n| sort Priority"
+            },
+            "type": "ds.search"
+        },
+        "ds_timeline": {
+            "name": "Security activity over time",
+            "options": {
+                "query": "(index=linux OR index=suricata OR index=zeek OR index=auditd OR index=network OR index=lab) | timechart span=1h count by index"
+            },
+            "type": "ds.search"
+        },
+        "ds_xl8Rtkz0": {
+            "name": "IDS alerts by severity",
+            "options": {
+                "query": "index=suricata\n| spath input=_raw path=event_type output=ids_event_type\n| search ids_event_type=alert\n| spath input=_raw path=alert.severity output=ids_severity\n| eval Priority=case(\n    ids_severity=\"1\",\"1 - High\",\n    ids_severity=\"2\",\"2 - Medium\",\n    ids_severity=\"3\",\"3 - Low\",\n    true(),\"Unknown\"\n)\n| stats count AS Alerts by Priority\n| sort Priority",
+                "queryParameters": {
+                    "earliest": "$global_time.earliest$",
+                    "latest": "$global_time.latest$",
+                    "sampleRatio": 1
+                }
+            },
+            "type": "ds.search"
+        }
+    },
+    "layout": {
+        "globalInputs": [
+            "input_global_trp"
+        ],
+        "layoutDefinitions": {
+            "layout_1": {
+                "options": {
+                    "backgroundColor": "#10151E",
+                    "display": "auto-scale",
+                    "height": 2198,
+                    "width": 1200
+                },
+                "structure": [
+                    {
+                        "item": "viz_events",
+                        "position": {
+                            "h": 132,
+                            "w": 283,
+                            "x": 16,
+                            "y": 16
+                        },
+                        "type": "block"
+                    },
+                    {
+                        "item": "viz_auth",
+                        "position": {
+                            "h": 132,
+                            "w": 283,
+                            "x": 311,
+                            "y": 16
+                        },
+                        "type": "block"
+                    },
+                    {
+                        "item": "viz_ids",
+                        "position": {
+                            "h": 132,
+                            "w": 283,
+                            "x": 606,
+                            "y": 16
+                        },
+                        "type": "block"
+                    },
+                    {
+                        "item": "viz_errors",
+                        "position": {
+                            "h": 132,
+                            "w": 283,
+                            "x": 901,
+                            "y": 16
+                        },
+                        "type": "block"
+                    },
+                    {
+                        "item": "viz_timeline",
+                        "position": {
+                            "h": 270,
+                            "w": 750,
+                            "x": 16,
+                            "y": 164
+                        },
+                        "type": "block"
+                    },
+                    {
+                        "item": "viz_coverage",
+                        "position": {
+                            "h": 270,
+                            "w": 406,
+                            "x": 778,
+                            "y": 164
+                        },
+                        "type": "block"
+                    },
+                    {
+                        "item": "viz_severity",
+                        "position": {
+                            "h": 250,
+                            "w": 380,
+                            "x": 16,
+                            "y": 450
+                        },
+                        "type": "block"
+                    },
+                    {
+                        "item": "viz_dest",
+                        "position": {
+                            "h": 250,
+                            "w": 380,
+                            "x": 408,
+                            "y": 450
+                        },
+                        "type": "block"
+                    },
+                    {
+                        "item": "viz_ingest",
+                        "position": {
+                            "h": 250,
+                            "w": 384,
+                            "x": 800,
+                            "y": 450
+                        },
+                        "type": "block"
+                    },
+                    {
+                        "item": "viz_recent",
+                        "position": {
+                            "h": 252,
+                            "w": 1168,
+                            "x": 16,
+                            "y": 716
+                        },
+                        "type": "block"
+                    },
+                    {
+                        "item": "viz_health",
+                        "position": {
+                            "h": 250,
+                            "w": 1168,
+                            "x": 16,
+                            "y": 984
+                        },
+                        "type": "block"
+                    },
+                    {
+                        "item": "viz_1ONfLitJ",
+                        "position": {
+                            "h": 300,
+                            "w": 1168,
+                            "x": 16,
+                            "y": 1250
+                        },
+                        "type": "block"
+                    },
+                    {
+                        "item": "viz_SnjWGrhT",
+                        "position": {
+                            "h": 300,
+                            "w": 1168,
+                            "x": 16,
+                            "y": 1566
+                        },
+                        "type": "block"
+                    },
+                    {
+                        "item": "viz_oSeYShyX",
+                        "position": {
+                            "h": 300,
+                            "w": 1168,
+                            "x": 16,
+                            "y": 1882
+                        },
+                        "type": "block"
+                    }
+                ],
+                "type": "absolute"
+            }
+        },
+        "tabs": {
+            "items": [
+                {
+                    "label": "SOC Overview",
+                    "layoutId": "layout_1"
+                }
+            ]
+        }
+    },
+    "applicationProperties": {}
+}
