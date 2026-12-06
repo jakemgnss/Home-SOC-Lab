@@ -1,0 +1,109 @@
+# Home SOC Lab — SPL search library
+# Platform: Splunk Enterprise (classic SPL), Suricata EVE JSON, Linux auth logs.
+# Last lab validation: 2026-12-05 (local time).
+# Copy ONE search at a time into Search & Reporting; headings and # comments
+# are documentation, not SPL. Do not paste the entire file into the editor.
+# Use the time picker indicated for each search unless earliest is in the SPL.
+# Counts are observations for the selected time window, not confirmed incidents.
+# All testing is on authorized lab systems. No private addresses are embedded.
+
+# 01 — Data ingestion overview
+# Time: Last 7 days. Count events by index and source type.
+# Observed: 17,966 Suricata events and 479 Linux events in initial test.
+(index=linux OR index=suricata)
+| stats count AS Events by index sourcetype
+| sort - Events
+
+# 02 — IDS signature frequency (corrected)
+# Time: Last 24 hours. Use automatic JSON extraction from _json.
+# mvdedup removes repeated values within a field, not duplicate indexed events.
+# Observed: 456,997 events; grouped counts matched the event total.
+# One signature accounted for 456,579 alerts during an alert flood.
+index=suricata
+| search event_type=alert
+| eval ids_signature=mvdedup('alert.signature')
+| stats count AS Alerts by ids_signature
+| sort - Alerts
+
+# 03 — IDS severity classification
+# Time: Last 7 days. Extract into distinct fields to avoid collisions.
+# Initial test: 340 low, 3 high, no unknown classifications.
+# Severity is rule priority, not proof of malicious activity.
+index=suricata
+| spath input=_raw path=event_type output=ids_event_type
+| search ids_event_type=alert
+| spath input=_raw path=alert.severity output=ids_severity
+| eval Priority=case(
+    ids_severity="1","High",
+    ids_severity="2","Medium",
+    ids_severity="3","Low",
+    true(),"Unknown"
+)
+| stats count AS Alerts by Priority
+| sort - Alerts
+
+# 04 — High-priority alert triage
+# Time: Last 7 days. Identify endpoints, protocol, signature and time.
+# Initial test: three DHCP-related Kali hostname alerts; provisionally benign.
+# Review raw events and corroborating telemetry before closing an alert.
+index=suricata
+| spath input=_raw path=event_type output=ids_event_type
+| search ids_event_type=alert
+| spath input=_raw path=alert.severity output=ids_severity
+| search ids_severity="1"
+| spath input=_raw path=alert.signature output=ids_signature
+| table _time src_ip dest_ip proto ids_signature
+
+# 05 — Decoder alert volume over time
+# Time: Last 24 hours. Aggregate the noisy signature in 15-minute buckets.
+# Used to investigate a large Unknown EtherType alert flood.
+index=suricata
+| search alert.signature="SURICATA Ethertype unknown"
+| timechart span=15m count AS Alerts
+
+# 06 — Raw decoder alert inspection
+# Time: Last 24 hours, or select the historical incident window.
+# Inspect a small sample rather than exporting all matching events.
+index=suricata
+| search alert.signature="SURICATA Ethertype unknown"
+| head 10
+| table _time in_iface alert.signature_id alert.category alert.severity _raw
+
+# 07 — Recent decoder alert recurrence
+# Time: Last 15 minutes (earliest is specified below).
+# Observed zero matches after Wi-Fi remediation. Zero alone is not evidence
+# of healthy capture; corroborate with a controlled test (search 08).
+index=suricata earliest=-15m
+| search alert.signature_id=2200121
+| stats count AS Unknown_Ethertype_Alerts
+
+# 08 — Custom ICMP detection validation
+# Time: Last 30 minutes. Generate four pings to an authorized lab target.
+# Observed four corresponding detections after the connectivity change.
+# This is a functional detection test, not an attack or confirmed incident.
+index=suricata
+| search alert.signature_id=1000001
+| table _time src_ip dest_ip alert.signature
+| sort - _time
+
+# 09 — License usage field completeness
+# Time: Last 7 days. Compare all usage records with records containing b.
+# Observed 920/920 records with b, 199,798,532 bytes (190.54 MiB).
+# MB is retained as the original output field name; the unit is MiB.
+index=_internal source=*license_usage.log type=Usage
+| stats count AS Records count(b) AS Byte_Records sum(b) AS Bytes
+| eval MB=round(Bytes/1024/1024,2)
+
+# 10 — Daily indexed volume
+# Time: Last 7 days. Bin usage records by day and sum bytes.
+# Validated alternative to the earlier daily timechart search.
+# Missing days are not automatically proof of zero ingestion.
+# MB is retained as the original output field name; the unit is MiB.
+index=_internal source=*license_usage.log type=Usage
+| bin _time span=1d
+| stats sum(b) AS Bytes by _time
+| eval MB=round(Bytes/1024/1024,2)
+| table _time MB
+| sort _time
+
+# End of validated library. Run independently, not as one pipeline.
