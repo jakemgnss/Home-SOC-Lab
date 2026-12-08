@@ -1,0 +1,21 @@
+# Home SOC Lab - Linux Endpoint Monitoring
+
+# User account modifications
+-a always,exit -F arch=b64 -F path=/etc/passwd -F perm=wa -k identity_changes
+-a always,exit -F arch=b32 -F path=/etc/passwd -F perm=wa -k identity_changes
+
+# Credential modifications
+-a always,exit -F arch=b64 -F path=/etc/shadow -F perm=wa -k credential_changes
+-a always,exit -F arch=b32 -F path=/etc/shadow -F perm=wa -k credential_changes
+
+# Group modifications
+-a always,exit -F arch=b64 -F path=/etc/group -F perm=wa -k group_changes
+-a always,exit -F arch=b32 -F path=/etc/group -F perm=wa -k group_changes
+
+# Privilege configuration changes
+-a always,exit -F arch=b64 -F path=/etc/sudoers -F perm=wa -k sudoers_changes
+-a always,exit -F arch=b32 -F path=/etc/sudoers -F perm=wa -k sudoers_changes
+
+# Controlled detection testing
+-a always,exit -F arch=b64 -F dir=/opt/soc-audit-lab/ -F perm=wa -k soc_lab_test
+-a always,exit -F arch=b32 -F dir=/opt/soc-audit-lab/ -F perm=wa -k soc_lab_test
