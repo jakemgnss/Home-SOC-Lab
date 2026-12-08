@@ -235,7 +235,25 @@ The following screenshots record different test windows; their counts are not di
 
 ### Auditd V1 evidence
 
-Seven additional redacted screenshots have been prepared for publication, covering the endpoint alert, record distribution, event correlation, timestamp validation, persistent rules, structured investigation and reboot validation. Their upload is pending; the case study above records the observed results.
+| Evidence | Demonstrates |
+| --- | --- |
+| [12 — Linux endpoint triggered alert](screenshots/12-linux-endpoint-triggered-alert.png) | Scheduled endpoint alert trigger at 21:20 MST |
+| [13 — Auditd event distribution](screenshots/13-auditd-event-distribution.png) | 187 records across 18 audit record types |
+| [14 — Auditd event correlation](screenshots/14-auditd-event-correlation.png) | 14 related records grouped into three audited actions |
+| [15 — Auditd timestamp validation](screenshots/15-auditd-timestamp-validation.png) | 122 parsed timestamps; rounded differences of zero |
+| [16 — Auditd persistent rules](screenshots/16-auditd-persistent-rules.png) | Ten rules and kernel audit health |
+| [17 — Auditd structured investigation](screenshots/17-auditd-structured-investigation.png) | SPL extraction of process, user ID, executable and syscall result |
+| [18 — Auditd reboot validation](screenshots/18-auditd-reboot-validation.png) | Fresh PATH record after reboot |
+
+**Structured endpoint investigation**
+
+![Structured Auditd investigation](screenshots/17-auditd-structured-investigation.png)
+
+**Scheduled endpoint alert**
+
+![Linux endpoint triggered alert](screenshots/12-linux-endpoint-triggered-alert.png)
+
+Some evidence images combine adjacent views of the same search; raw event details and identifying information are redacted where applicable. Counts refer to individual validation windows.
 
 Screenshots are prepared for public portfolio use with sensitive identifiers redacted where applicable. Historical Git commits should be reviewed separately for earlier unredacted information.
 
@@ -268,10 +286,10 @@ Screenshots are prepared for public portfolio use with sensitive identifiers red
 - [x] Ten persistent audit rules and controlled lab-directory detection
 - [x] Post-reboot endpoint validation and scheduled endpoint alert trigger
 - [x] Auditd configuration, SPL and case study publication
+- [x] Seven Auditd evidence screenshots published and linked
 
 ### Next steps
 
-- [ ] Upload seven Auditd evidence screenshots and link them from this README
 - [ ] Inspect the triggered endpoint alert results and verify exact saved settings
 - [ ] Validate log rotation and sustained Auditd ingestion
 - [ ] Optimize dashboard search concurrency and validate global time-range behavior
