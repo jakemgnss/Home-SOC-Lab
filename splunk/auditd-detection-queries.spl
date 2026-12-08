@@ -1,0 +1,61 @@
+# Home SOC Lab - Auditd query library
+# Copy one SPL search at a time; the # lines are documentation, not SPL.
+# Use a bounded time range. Counts are records unless grouped by audit event ID.
+
+# 01 - Basic ingestion
+index=auditd
+
+# 02 - Audit record distribution
+index=auditd
+| rex field=_raw "^type=(?<audit_type>\S+)"
+| stats count AS Records by audit_type
+| sort - Records
+
+# 03 - Custom rule activity
+index=auditd "soc_lab_test"
+| table _time host _raw
+| sort - _time
+
+# 04 - Correlate related records for the initial controlled file test
+# Group BEFORE filtering for the filename: SYSCALL records may not contain it.
+index=auditd
+| rex field=_raw "msg=audit\((?<audit_event_id>[^)]+)\)"
+| rex field=_raw "^type=(?<audit_type>\S+)"
+| stats values(audit_type) AS Record_Types values(_raw) AS Evidence count AS Records by host audit_event_id
+| search Evidence="*splunk-test.txt*"
+
+# 05 - Validate indexed timestamp against audit epoch (seconds)
+index=auditd
+| rex field=_raw "msg=audit\((?<audit_epoch>\d+\.\d+):(?<audit_serial>\d+)\)"
+| eval timestamp_difference=round(_time-tonumber(audit_epoch),3)
+| stats count AS Records count(audit_epoch) AS Parsed_Records min(timestamp_difference) AS Min_Difference max(timestamp_difference) AS Max_Difference
+
+# 06 - Permanent rule detection
+index=auditd earliest=-15m "soc_lab_test"
+| table _time host _raw
+| sort - _time
+
+# 07 - Structured endpoint investigation
+index=auditd earliest=-15m "soc_lab_test" "type=SYSCALL"
+| rex field=_raw "comm=\"(?<process>[^\"]+)\""
+| rex field=_raw "exe=\"(?<executable>[^\"]+)\""
+| rex field=_raw "auid=(?<audit_user_id>\d+)"
+| rex field=_raw "success=(?<result>\S+)"
+| rex field=_raw "key=\"(?<detection_key>[^\"]+)\""
+| table _time host audit_user_id process executable result detection_key
+| sort - _time
+
+# 08 - Post-reboot ingestion validation
+index=auditd earliest=-15m "reboot-validation.txt"
+| table _time host _raw
+
+# 09 - Controlled scheduled endpoint detection
+# Use the saved alert time window rather than hardcoding earliest/latest.
+index=auditd "soc_lab_test" "type=SYSCALL"
+| rex field=_raw "comm=\"(?<process>[^\"]+)\""
+| rex field=_raw "auid=(?<audit_user_id>\d+)"
+| rex field=_raw "euid=(?<effective_user_id>\d+)"
+| rex field=_raw "success=(?<result>\S+)"
+| rex field=_raw "key=\"(?<detection_key>[^\"]+)\""
+| table _time host audit_user_id effective_user_id process result detection_key
+| sort - _time
