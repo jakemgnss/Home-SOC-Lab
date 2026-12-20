@@ -59,3 +59,52 @@ index=auditd "soc_lab_test" "type=SYSCALL"
 | rex field=_raw "key=\"(?<detection_key>[^\"]+)\""
 | table _time host audit_user_id effective_user_id process result detection_key
 | sort - _time
+
+# 10 - Sensitive-file syscall triage (includes failures)
+index=auditd "type=SYSCALL"
+("identity_changes" OR "credential_changes" OR "group_changes" OR "sudoers_changes")
+| rex field=_raw "comm=\"(?<process>[^\"]+)\""
+| rex field=_raw "auid=(?<audit_user_id>\d+)"
+| rex field=_raw "euid=(?<effective_user_id>\d+)"
+| rex field=_raw "success=(?<result>\S+)"
+| rex field=_raw "key=\"(?<detection_key>[^\"]+)\""
+| eval severity=case(
+    detection_key="credential_changes","High",
+    detection_key="sudoers_changes","High",
+    detection_key="identity_changes","Medium",
+    detection_key="group_changes","Medium",
+    true(),"Unknown")
+| table _time host severity detection_key process audit_user_id effective_user_id result
+| sort - _time
+
+# 11 - Account lifecycle comparison (manual validation; 60-minute window)
+index=auditd "type=SYSCALL"
+("identity_changes" OR "credential_changes" OR "group_changes")
+| rex field=_raw "comm=\"(?<process>[^\"]+)\""
+| rex field=_raw "key=\"(?<detection_key>[^\"]+)\""
+| search process IN ("useradd","userdel")
+| stats count AS events by process detection_key
+| sort process detection_key
+
+# 12 - Correlated sensitive-file alert (use saved time window; successful operations only)
+# Group by execution identity, not merely process name; these are investigative records, not incidents.
+index=auditd "type=SYSCALL"
+("identity_changes" OR "credential_changes" OR "group_changes" OR "sudoers_changes")
+| rex field=_raw "comm=\"(?<process>[^\"]+)\""
+| rex field=_raw " pid=(?<process_id>\d+)"
+| rex field=_raw "auid=(?<audit_user_id>\d+)"
+| rex field=_raw "euid=(?<effective_user_id>\d+)"
+| rex field=_raw "success=(?<result>\S+)"
+| rex field=_raw "key=\"(?<detection_key>[^\"]+)\""
+| search result=yes
+| eval priority=if(detection_key="credential_changes" OR detection_key="sudoers_changes",2,1)
+| stats count AS events
+    values(detection_key) AS affected_rules
+    max(priority) AS priority
+    earliest(_time) AS first_seen
+    latest(_time) AS last_seen
+    by host process process_id audit_user_id effective_user_id
+| eval severity=if(priority=2,"High","Medium")
+| sort - last_seen
+| convert ctime(first_seen) ctime(last_seen)
+| table first_seen last_seen host severity process process_id audit_user_id effective_user_id affected_rules events

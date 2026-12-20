@@ -60,3 +60,7 @@ The trigger history establishes that the alert fired; inspecting its saved View 
 - No malicious activity is claimed. Log rotation, sustained performance, individual system-file tests and dashboard expansion remain pending.
 
 Related: [Auditd configuration](../auditd/README.md), [SPL library](../splunk/auditd-detection-queries.spl), [Alert configuration](../splunk/alert-configurations.md).
+
+## Follow-up (December 20, 2026)
+
+See [004 — Linux sensitive-file detection](004-linux-sensitive-file-detection.md) for the subsequent account lifecycle exercise, three exercised sensitive-file rule keys and verified saved results of the new scheduled alert. This does not retroactively validate the original December 7 saved alert result or the sudoers-specific rule.

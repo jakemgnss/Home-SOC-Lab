@@ -50,6 +50,56 @@ Generate a fresh authorized test action, check the matching syscall in Splunk, t
 
 Previously validated scheduled network alert for custom Suricata signature 1000001. The exact saved search and schedule window have not been exported. See [custom rule](../suricata/local.rules) and the main README. Do not treat the example query as a verified export of the saved alert.
 
+## Linux - Sensitive File Modification
+
+**Purpose:** Detect successful audited activity on monitored identity, credential, group and sudoers files, aggregating related syscalls by process execution and user attribution.
+**Observed trigger:** December 20, 2026, 14:10:00 MST.
+**Status:** Scheduled alert and saved View Results verified in the lab.
+
+| Setting | Configuration |
+| --- | --- |
+| App | search |
+| Permissions | Private |
+| Alert type | Scheduled, cron |
+| Cron | `*/5 * * * *` |
+| Earliest | `-7m@m` |
+| Latest | `-2m@m` |
+| Expires | 7 days |
+| Trigger condition | Number of results greater than 0 |
+| Trigger | Once per qualifying execution (digest) |
+| Throttle | Disabled |
+| Action | Add to Triggered Alerts |
+| Severity | High (fixed alert action setting) |
+
+The five-minute search window allows two minutes of delay for ingestion. The recorded search evaluated 14:03–14:08 MST and produced two grouped results from 12 matching successful SYSCALL records. Both groups had High SPL severity because credential changes were present. The High action severity is fixed even when a search result is classified Medium. This is a broad monitoring alert, not a finding of compromise.
+
+### SPL (validated search)
+
+```spl
+index=auditd "type=SYSCALL"
+("identity_changes" OR "credential_changes" OR "group_changes" OR "sudoers_changes")
+| rex field=_raw "comm=\"(?<process>[^\"]+)\""
+| rex field=_raw " pid=(?<process_id>\d+)"
+| rex field=_raw "auid=(?<audit_user_id>\d+)"
+| rex field=_raw "euid=(?<effective_user_id>\d+)"
+| rex field=_raw "success=(?<result>\S+)"
+| rex field=_raw "key=\"(?<detection_key>[^\"]+)\""
+| search result=yes
+| eval priority=if(detection_key="credential_changes" OR detection_key="sudoers_changes",2,1)
+| stats count AS events
+    values(detection_key) AS affected_rules
+    max(priority) AS priority
+    earliest(_time) AS first_seen
+    latest(_time) AS last_seen
+    by host process process_id audit_user_id effective_user_id
+| eval severity=if(priority=2,"High","Medium")
+| sort - last_seen
+| convert ctime(first_seen) ctime(last_seen)
+| table first_seen last_seen host severity process process_id audit_user_id effective_user_id affected_rules events
+```
+
+See the [account lifecycle investigation](../investigations/004-linux-sensitive-file-detection.md) for safe reproduction, observations and limitations. The screenshot evidence records the configured window, schedule and action through the observed saved search results and trigger history; no raw savedsearches.conf export was taken.
+
 ## Future alerts
 
-Individual account, credential, group and sudoers change alerts are not configured or validated as of this release. Consolidation and schedule staggering should be considered to limit concurrent search pressure.
+Validate sudoers-specific behavior and failed-operation coverage separately; tune legitimate administrator activity and monitor skipped searches, late arrivals and log rotation. Individual category alerts are not deployed; the consolidated alert covers the four configured keys, with three individually exercised in this milestone. Stagger schedules where needed to reduce contention.

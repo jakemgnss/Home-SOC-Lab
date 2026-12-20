@@ -1,8 +1,8 @@
-# Auditd integration V1
+# Auditd integration V1 — sensitive-file detection milestone
 
-**Validation dates:** December 6–7, 2026 (MST)  
+**Validation dates:** December 6–7 and 20, 2026 (MST)  
 **Environment:** Kali Linux, x86-64, standalone Splunk Enterprise, Auditd 4.1.2.  
-**Status:** Live telemetry, persistent rules and controlled scheduled detection validated. Sensitive-file rules loaded but not individually tested.
+**Status:** Live telemetry, persistent rules and controlled scheduled detection validated. Account, credential and group rules validated through controlled account lifecycle activity; sudoers behavior test pending.
 
 ## Architecture
 
@@ -47,9 +47,9 @@ Verify with `index=auditd` in Search & Reporting. Membership in adm grants acces
 
 | Key | Target | Status |
 | --- | --- | --- |
-| identity_changes | /etc/passwd | Loaded; behavior test pending |
-| credential_changes | /etc/shadow | Loaded; behavior test pending |
-| group_changes | /etc/group | Loaded; behavior test pending |
+| identity_changes | /etc/passwd | Account creation and deletion validated |
+| credential_changes | /etc/shadow | Account creation and deletion validated |
+| group_changes | /etc/group | Account creation and deletion validated |
 | sudoers_changes | /etc/sudoers | Loaded; behavior test pending |
 | soc_lab_test | /opt/soc-audit-lab/ | Controlled detection validated |
 
@@ -67,7 +67,7 @@ sudo auditctl -s
 
 ## Controlled validation
 
-Use only the designated lab directory, not real credential or privilege configuration files.
+For the original file-operation validation, use only the designated lab directory. The later account-lifecycle exercise uses standard account-management tools on the authorized lab host, not manual edits to sensitive files.
 
 ```bash
 sudo touch /opt/soc-audit-lab/validation.txt
@@ -78,10 +78,18 @@ sudo ausearch -k soc_lab_test -ts recent -i
 
 The December 7 test produced three successful syscall records in Splunk. After a reboot, all ten rules reloaded and a newly created reboot-validation.txt produced a fresh PATH record. Kernel health showed zero lost records and zero backlog in the recorded snapshots.
 
+## Sensitive-file validation (December 20)
+
+On the authorized Kali host, a temporary account was created with no home directory, a corresponding group, a non-interactive shell and a locked password. Standard account utilities exercised the existing identity, credential and group audit rules; no manual edits were made to `/etc/passwd`, `/etc/shadow`, `/etc/group` or `/etc/sudoers`. The initial test confirmed removal of both the account and its group via `getent`.
+
+Manual SPL validation returned two successful syscall records for each of the three rule keys on creation and again on deletion (12 records total). Grouping by host, process, PID, audit UID and effective UID yielded two investigation records. A separate repeat test confirmed the scheduled alert and its saved results at 14:10 MST.
+
+[Reproduction, investigation and evidence](../investigations/004-linux-sensitive-file-detection.md).
+
 ## Investigation and alerting
 
 - [Auditd SPL library](../splunk/auditd-detection-queries.spl)
 - [Endpoint validation case study](../investigations/003-linux-endpoint-validation.md)
 - [Scheduled alert configuration](../splunk/alert-configurations.md)
 
-Future work includes individual sensitive-file tests, production-oriented alert tuning, log rotation validation, ATT&CK mapping, dedicated endpoint dashboard panels and cross-source correlation.
+Future work includes sudoers-specific and failed-operation tests, production-oriented alert tuning, log rotation validation, additional ATT&CK coverage, dedicated endpoint dashboard panels and cross-source correlation.

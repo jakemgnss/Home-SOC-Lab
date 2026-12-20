@@ -4,7 +4,7 @@ A hands-on Security Operations Center lab built on Kali Linux, integrating Splun
 
 This project demonstrates practical skills in SIEM administration, detection engineering, alert triage, network monitoring, Linux systems administration and technical troubleshooting.
 
-**Current release:** Auditd Integration V1 (Dashboard V2) | **Status:** Operational lab, ongoing development | **Last documented validation:** December 7, 2026 (MST)
+**Current release:** Auditd Integration V1.1 — Sensitive-file detection (Dashboard V2) | **Status:** Operational lab, ongoing development | **Last documented validation:** December 20, 2026 (MST)
 
 ![SOC Operations Center V2](screenshots/05-soc-dashboard-v2.png)
 
@@ -27,7 +27,9 @@ This is a personal learning environment, not a production SOC. All testing is li
 - Restored intermittent wireless connectivity and revalidated the end-to-end detection pipeline.
 - Integrated Auditd as a third security data source and validated event correlation, timestamps and persistent kernel audit rules.
 - Validated scheduled endpoint alerting and post-reboot telemetry ingestion.
-- Published two SPL query libraries (19 documented searches) and five technical investigation and troubleshooting reports.
+- Validated account creation and deletion across identity, credential and group audit rules; correlated 12 syscall records into two investigation records.
+- Configured and independently reviewed the saved results of a scheduled sensitive-file alert using fresh authorized test activity.
+- Published two SPL query libraries (22 documented searches) and six technical investigation and troubleshooting reports.
 
 ## Architecture
 
@@ -104,8 +106,8 @@ Global time-range behavior across every panel still requires interactive testing
 | [detection-queries.spl](splunk/detection-queries.spl) | Ten documented searches for investigation and SIEM health |
 | [local.rules](suricata/local.rules) | Custom ICMP detection rule |
 | [50-soc-lab.rules](auditd/50-soc-lab.rules) | Ten persistent Linux audit rules |
-| [auditd-detection-queries.spl](splunk/auditd-detection-queries.spl) | Nine endpoint investigation and detection searches |
-| [alert-configurations.md](splunk/alert-configurations.md) | Scheduled endpoint alert settings and validation notes |
+| [auditd-detection-queries.spl](splunk/auditd-detection-queries.spl) | Twelve endpoint investigation and detection searches |
+| [alert-configurations.md](splunk/alert-configurations.md) | Scheduled endpoint alerts, configurations and validation notes |
 
 To deploy the dashboard:
 
@@ -174,13 +176,33 @@ These figures are from separate validation windows, not current counts. The obse
 
 | Rule key | Scope | Validation |
 | --- | --- | --- |
-| `identity_changes` | /etc/passwd | Loaded; individual test pending |
-| `credential_changes` | /etc/shadow | Loaded; individual test pending |
-| `group_changes` | /etc/group | Loaded; individual test pending |
+| `identity_changes` | /etc/passwd | Creation and deletion validated |
+| `credential_changes` | /etc/shadow | Creation and deletion validated |
+| `group_changes` | /etc/group | Creation and deletion validated |
 | `sudoers_changes` | /etc/sudoers | Loaded; individual test pending |
 | `soc_lab_test` | /opt/soc-audit-lab/ | Controlled behavior validated |
 
 Rules cover writes and attribute changes on both syscall architectures in the lab. They do not prove malicious behavior or cover every sensitive path. Audit records retain the original login UID even when an authorized command executes as root, supporting attribution during investigation.
+
+### December 20 milestone — Account lifecycle and automated sensitive-file detection
+
+A controlled local account creation and deletion test exercised the `/etc/passwd`, `/etc/shadow` and `/etc/group` rules. The original account was created with no home directory, a non-interactive shell and a locked password, then removed. The initial cleanup was verified via `getent`.
+
+| Validation | Observed outcome |
+| --- | --- |
+| Creation and deletion | 6 matching successful SYSCALL records per operation |
+| Process/key comparison | 12 underlying records across 6 result rows |
+| Process-level grouping | 2 grouped records (83.3% fewer result rows) |
+| User attribution | Audit UID 1000; effective UID 0 |
+| Repeat scheduled test | 12 matching records across 2 grouped results |
+| Scheduled alert | High, triggered December 20 at 14:10 MST |
+| Saved alert results | Verified `useradd` and `userdel` activity within the 14:03–14:08 search window |
+
+The alert runs every five minutes with a two-minute ingestion delay. The SPL assigns High to credential or sudoers rule activity and Medium to identity or group-only activity; the alert action is configured High. This is authorized benign true-positive activity, not a confirmed attack. Local account creation maps to [MITRE ATT&CK T1136.001](https://attack.mitre.org/techniques/T1136/001/). Sudoers behavior, failed operations, long-term performance and late-arriving events remain to be tested.
+
+[Detailed case study and test procedure](investigations/004-linux-sensitive-file-detection.md) · [SPL searches 10–12](splunk/auditd-detection-queries.spl) · [Alert settings](splunk/alert-configurations.md)
+
+![Validated saved alert results](screenshots/22-auditd-alert-investigation-results.webp)
 
 The current dashboard remains V2. Dedicated endpoint panels and V3 are planned, not deployed.
 
@@ -193,6 +215,7 @@ These reports document real lab observations, guided troubleshooting, evidence, 
 | [001 — Kali DHCP alert triage](investigations/001-kali-dhcp-alert.md) | Alert triage, SPL, environmental context | Initial three alerts provisionally classified as benign true positives; remaining alerts require review |
 | [002 — EtherType alert flood](investigations/002-ethertype-alert-flood.md) | Alert-volume analysis, data quality, raw event inspection | Flood declined and pipeline revalidated; underlying cause unconfirmed |
 | [003 — Linux endpoint detection validation](investigations/003-linux-endpoint-validation.md) | Audit event correlation, attribution, timestamp integrity and persistence | Controlled scheduled trigger observed; individual sensitive-file tests pending |
+| [004 — Linux sensitive-file detection](investigations/004-linux-sensitive-file-detection.md) | Account lifecycle, process-level correlation, scheduled alert results, ATT&CK mapping | Three sensitive-file rule categories and automated alert validated; sudoers and failures pending |
 | [Wireless connectivity](troubleshooting/wireless-connectivity.md) | ARP, routing, wireless bands, NetworkManager | Connectivity restored after restricting the profile to 2.4 GHz |
 | [Splunk service recovery](troubleshooting/splunk-service-recovery.md) | systemd, file ownership, socket checks, HTTP validation | Startup failure resolved without broadly weakening permissions |
 
@@ -253,6 +276,19 @@ The following screenshots record different test windows; their counts are not di
 
 ![Linux endpoint triggered alert](screenshots/12-linux-endpoint-triggered-alert.png)
 
+### Auditd V1.1 — Sensitive-file detection evidence
+
+| Evidence | Demonstrates |
+| --- | --- |
+| [19 — Account lifecycle detection](screenshots/19-auditd-account-lifecycle-detection.webp) | 12 records, 6 process/key rows for creation and deletion |
+| [20 — Correlated sensitive-file detection](screenshots/20-auditd-correlated-sensitive-file-detection.webp) | Two grouped process executions and custom severity |
+| [21 — Triggered sensitive-file alert](screenshots/21-auditd-triggered-sensitive-file-alert.webp) | Scheduled High alert at 14:10 MST |
+| [22 — Saved alert investigation results](screenshots/22-auditd-alert-investigation-results.webp) | 12 repeat-test records, two grouped results within the scheduled window |
+
+**Automated sensitive-file alert**
+
+![Triggered sensitive-file alert](screenshots/21-auditd-triggered-sensitive-file-alert.webp)
+
 Some evidence images combine adjacent views of the same search; raw event details and identifying information are redacted where applicable. Counts refer to individual validation windows.
 
 Screenshots are prepared for public portfolio use with sensitive identifiers redacted where applicable. Historical Git commits should be reviewed separately for earlier unredacted information.
@@ -287,17 +323,21 @@ Screenshots are prepared for public portfolio use with sensitive identifiers red
 - [x] Post-reboot endpoint validation and scheduled endpoint alert trigger
 - [x] Auditd configuration, SPL and case study publication
 - [x] Seven Auditd evidence screenshots published and linked
+- [x] Account creation and deletion detection validated across identity, credential and group keys
+- [x] Process-level correlation, severity classification and saved scheduled sensitive-file alert results validated
+- [x] Local account creation mapped to MITRE ATT&CK T1136.001
+- [x] Four additional Auditd evidence screenshots, three SPL searches and case study published
 
 ### Next steps
 
-- [ ] Inspect the triggered endpoint alert results and verify exact saved settings
+- [ ] Inspect the original December 7 lab-directory endpoint alert results and verify exact saved settings
 - [ ] Validate log rotation and sustained Auditd ingestion
 - [ ] Optimize dashboard search concurrency and validate global time-range behavior
-- [ ] Individually validate sensitive-file rules and configure additional endpoint alerts
+- [ ] Validate sudoers-specific behavior and failed-operation coverage; tune sensitive-file alerting and monitor scheduler health
 - [ ] Build SOC Operations Center V3 with dedicated endpoint monitoring
 - [ ] Integrate Zeek for network metadata
 - [ ] Correlate network and endpoint telemetry
-- [ ] Map relevant detections to MITRE ATT&CK
+- [ ] Expand MITRE ATT&CK mapping to additional validated detections
 - [ ] Export exact saved ICMP alert configuration and document incident response workflows
 - [ ] Explore SPAN/port mirroring for broader authorized network visibility
 - [ ] Review TLS certificate verification and embedded database exposure
