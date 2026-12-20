@@ -108,3 +108,23 @@ index=auditd "type=SYSCALL"
 | sort - last_seen
 | convert ctime(first_seen) ctime(last_seen)
 | table first_seen last_seen host severity process process_id audit_user_id effective_user_id affected_rules events
+
+# 13 - Sudoers syscall triage (15-minute validation window)
+index=auditd "sudoers_changes" "type=SYSCALL"
+| rex field=_raw "comm=\"(?<process>[^\"]+)\""
+| rex field=_raw "auid=(?<audit_user_id>\d+)"
+| rex field=_raw "euid=(?<effective_user_id>\d+)"
+| rex field=_raw "success=(?<result>\S+)"
+| table _time host process audit_user_id effective_user_id result
+| sort - _time
+
+# 14 - Sudoers directory controlled file lifecycle (15-minute window)
+# Process filter is for the lab test; confirm the target PATH record in local audit evidence.
+index=auditd "sudoers_changes" "type=SYSCALL"
+| rex field=_raw "comm=\"(?<process>[^\"]+)\""
+| rex field=_raw "auid=(?<audit_user_id>\d+)"
+| rex field=_raw "euid=(?<effective_user_id>\d+)"
+| rex field=_raw "success=(?<result>\S+)"
+| search process IN ("mktemp","rm")
+| table _time host process audit_user_id effective_user_id result
+| sort - _time

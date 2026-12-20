@@ -4,7 +4,7 @@ A hands-on Security Operations Center lab built on Kali Linux, integrating Splun
 
 This project demonstrates practical skills in SIEM administration, detection engineering, alert triage, network monitoring, Linux systems administration and technical troubleshooting.
 
-**Current release:** Auditd Integration V1.1 — Sensitive-file detection (Dashboard V2) | **Status:** Operational lab, ongoing development | **Last documented validation:** December 20, 2026 (MST)
+**Current release:** Auditd Integration V1.2 — Privileged activity monitoring (Dashboard V2) | **Status:** Operational lab, ongoing development | **Last documented validation:** December 20, 2026 (MST)
 
 ![SOC Operations Center V2](screenshots/05-soc-dashboard-v2.png)
 
@@ -29,7 +29,9 @@ This is a personal learning environment, not a production SOC. All testing is li
 - Validated scheduled endpoint alerting and post-reboot telemetry ingestion.
 - Validated account creation and deletion across identity, credential and group audit rules; correlated 12 syscall records into two investigation records.
 - Configured and independently reviewed the saved results of a scheduled sensitive-file alert using fresh authorized test activity.
-- Published two SPL query libraries (22 documented searches) and six technical investigation and troubleshooting reports.
+- Expanded sudoers monitoring to include drop-ins (twelve persistent custom audit rules), validated unchanged file integrity, successful attribute and directory operations, and fresh telemetry after reboot.
+- Correlated sudo command attribution with endpoint audit records and created a manual privileged-activity hunting search across five investigative categories.
+- Published two SPL query libraries (26 documented searches) and seven technical investigation and troubleshooting reports.
 
 ## Architecture
 
@@ -103,10 +105,11 @@ Global time-range behavior across every panel still requires interactive testing
 | --- | --- |
 | [soc-dashboard-V2.json](splunk/soc-dashboard-V2.json) | Current deployed dashboard |
 | [soc-dashboard.json](splunk/soc-dashboard.json) | Original V1 dashboard retained for reference |
-| [detection-queries.spl](splunk/detection-queries.spl) | Ten documented searches for investigation and SIEM health |
+| [detection-queries.spl](splunk/detection-queries.spl) | Twelve documented searches for investigation, SIEM health and privileged-activity hunting |
 | [local.rules](suricata/local.rules) | Custom ICMP detection rule |
 | [50-soc-lab.rules](auditd/50-soc-lab.rules) | Ten persistent Linux audit rules |
-| [auditd-detection-queries.spl](splunk/auditd-detection-queries.spl) | Twelve endpoint investigation and detection searches |
+| [55-soc-sudoers-directory.rules](auditd/55-soc-sudoers-directory.rules) | Two additional sudoers directory audit rules |
+| [auditd-detection-queries.spl](splunk/auditd-detection-queries.spl) | Fourteen endpoint investigation and detection searches |
 | [alert-configurations.md](splunk/alert-configurations.md) | Scheduled endpoint alerts, configurations and validation notes |
 
 To deploy the dashboard:
@@ -179,7 +182,8 @@ These figures are from separate validation windows, not current counts. The obse
 | `identity_changes` | /etc/passwd | Creation and deletion validated |
 | `credential_changes` | /etc/shadow | Creation and deletion validated |
 | `group_changes` | /etc/group | Creation and deletion validated |
-| `sudoers_changes` | /etc/sudoers | Loaded; individual test pending |
+| `sudoers_changes` | /etc/sudoers | Attribute syscall validated; integrity and syntax unchanged |
+| `sudoers_changes` | /etc/sudoers.d/ | Temporary file lifecycle, scheduled result and post-reboot telemetry validated |
 | `soc_lab_test` | /opt/soc-audit-lab/ | Controlled behavior validated |
 
 Rules cover writes and attribute changes on both syscall architectures in the lab. They do not prove malicious behavior or cover every sensitive path. Audit records retain the original login UID even when an authorized command executes as root, supporting attribution during investigation.
@@ -198,11 +202,31 @@ A controlled local account creation and deletion test exercised the `/etc/passwd
 | Scheduled alert | High, triggered December 20 at 14:10 MST |
 | Saved alert results | Verified `useradd` and `userdel` activity within the 14:03–14:08 search window |
 
-The alert runs every five minutes with a two-minute ingestion delay. The SPL assigns High to credential or sudoers rule activity and Medium to identity or group-only activity; the alert action is configured High. This is authorized benign true-positive activity, not a confirmed attack. Local account creation maps to [MITRE ATT&CK T1136.001](https://attack.mitre.org/techniques/T1136/001/). Sudoers behavior, failed operations, long-term performance and late-arriving events remain to be tested.
+The alert runs every five minutes with a two-minute ingestion delay. The SPL assigns High to credential or sudoers rule activity and Medium to identity or group-only activity; the alert action is configured High. This is authorized benign true-positive activity, not a confirmed attack. Local account creation maps to [MITRE ATT&CK T1136.001](https://attack.mitre.org/techniques/T1136/001/). At the time of V1.1, sudoers behavior remained to be tested. V1.2 subsequently exercised attribute and directory monitoring; actual policy-content writes, failed operations, long-term performance and late arrivals remain unvalidated.
 
 [Detailed case study and test procedure](investigations/004-linux-sensitive-file-detection.md) · [SPL searches 10–12](splunk/auditd-detection-queries.spl) · [Alert settings](splunk/alert-configurations.md)
 
 ![Validated saved alert results](screenshots/22-auditd-alert-investigation-results.webp)
+
+### December 20 milestone — Privileged activity monitoring (V1.2)
+
+Validated the fourth sensitive-file key (`sudoers_changes`) by reapplying the primary sudoers file's existing permissions. The SHA-256 checksum, ownership, mode and syntax remained unchanged. Added two directory rules to cover `/etc/sudoers.d/`, reusing the existing detection key and scheduled alert. The current lab has **12 custom audit rules**.
+
+| Validation | Observed outcome |
+| --- | --- |
+| Primary sudoers event | Successful `chmod`/`fchmodat`; saved search returned one High result |
+| Cross-source correlation | Sudo command log and Auditd record aligned within 1 ms in the controlled test |
+| Directory activity | `mktemp` and `rm`: CREATE and DELETE, same inode, 16 ms apart |
+| Scheduled directory results | 2 High records in the saved 14:48–14:53 window |
+| Reboot persistence | All four services active, all four sudoers rules active, zero lost records/backlog in snapshot |
+| Fresh post-reboot telemetry | Creation and deletion at 15:05:24, after 14:59:45 boot |
+| Manual privilege hunting | 13 categorized events, including an authorized elevated shell executing `id -u` |
+
+These were controlled benign true positives, not confirmed compromises. The sudoers attribute and empty-file directory tests do not establish detection of actual policy modifications or unauthorized escalation. The manual hunting search surfaces commands requiring context, not automatic malicious verdicts.
+
+[Detailed privileged activity case study](investigations/005-linux-privileged-activity-monitoring.md) · [Directory audit rules](auditd/55-soc-sudoers-directory.rules) · [Hunting searches](splunk/detection-queries.spl)
+
+![Privileged activity hunting](screenshots/32-privileged-activity-hunting.webp)
 
 The current dashboard remains V2. Dedicated endpoint panels and V3 are planned, not deployed.
 
@@ -216,6 +240,7 @@ These reports document real lab observations, guided troubleshooting, evidence, 
 | [002 — EtherType alert flood](investigations/002-ethertype-alert-flood.md) | Alert-volume analysis, data quality, raw event inspection | Flood declined and pipeline revalidated; underlying cause unconfirmed |
 | [003 — Linux endpoint detection validation](investigations/003-linux-endpoint-validation.md) | Audit event correlation, attribution, timestamp integrity and persistence | Controlled scheduled trigger observed; individual sensitive-file tests pending |
 | [004 — Linux sensitive-file detection](investigations/004-linux-sensitive-file-detection.md) | Account lifecycle, process-level correlation, scheduled alert results, ATT&CK mapping | Three sensitive-file rule categories and automated alert validated; sudoers and failures pending |
+| [005 — Linux privileged activity monitoring](investigations/005-linux-privileged-activity-monitoring.md) | Integrity checks, cross-source attribution, expanded directory coverage, reboot validation and command hunting | All four sensitive-file rule categories exercised; controlled elevated shell identified |
 | [Wireless connectivity](troubleshooting/wireless-connectivity.md) | ARP, routing, wireless bands, NetworkManager | Connectivity restored after restricting the profile to 2.4 GHz |
 | [Splunk service recovery](troubleshooting/splunk-service-recovery.md) | systemd, file ownership, socket checks, HTTP validation | Startup failure resolved without broadly weakening permissions |
 
@@ -289,6 +314,25 @@ The following screenshots record different test windows; their counts are not di
 
 ![Triggered sensitive-file alert](screenshots/21-auditd-triggered-sensitive-file-alert.webp)
 
+### Auditd V1.2 — Privileged activity monitoring evidence
+
+| Evidence | Demonstrates |
+| --- | --- |
+| [23 — Primary file integrity and audit event](screenshots/23-sudoers-integrity-and-audit.webp) | Unchanged checksums and mode; successful syscall |
+| [24 — Structured sudo command attribution](screenshots/24-privileged-command-attribution.webp) | Command evidence for cross-source correlation |
+| [25 — Saved primary sudoers alert result](screenshots/25-sudoers-scheduled-alert-results.webp) | One grouped High result in scheduled window |
+| [26 — Merged directory rule and safe cleanup](screenshots/26-sudoers-directory-persistent-validation.webp) | Both directory rules in merged config; syntax valid |
+| [27 — Audit PATH creation/deletion and matching inode](screenshots/27-sudoers-directory-audit-evidence.webp) | Matching inode; successful create/delete |
+| [28 — Saved directory monitoring results](screenshots/28-sudoers-directory-scheduled-results.webp) | Two High results in saved search window |
+| [29 — Reboot health and rule persistence](screenshots/29-sudoers-post-reboot-health.webp) | All services active; sudoers rules retained |
+| [30 — Boot time and controlled fresh test](screenshots/30-sudoers-post-reboot-test.webp) | Boot timestamp precedes fresh test |
+| [31 — Fresh telemetry after reboot](screenshots/31-sudoers-post-reboot-detection.webp) | Four records including two after reboot |
+| [32 — Privileged activity hunting](screenshots/32-privileged-activity-hunting.webp) | Elevated shell and administrative categories |
+
+**Post-reboot rule validation**
+
+![Post-reboot rule validation](screenshots/29-sudoers-post-reboot-health.webp)
+
 Some evidence images combine adjacent views of the same search; raw event details and identifying information are redacted where applicable. Counts refer to individual validation windows.
 
 Screenshots are prepared for public portfolio use with sensitive identifiers redacted where applicable. Historical Git commits should be reviewed separately for earlier unredacted information.
@@ -327,13 +371,17 @@ Screenshots are prepared for public portfolio use with sensitive identifiers red
 - [x] Process-level correlation, severity classification and saved scheduled sensitive-file alert results validated
 - [x] Local account creation mapped to MITRE ATT&CK T1136.001
 - [x] Four additional Auditd evidence screenshots, three SPL searches and case study published
+- [x] Sudoers attribute monitoring and directory rule expansion validated
+- [x] Post-reboot service and sudoers rule persistence, fresh event ingestion and privileged activity hunting validated
+- [x] V1.2 case study, two new rules, four SPL searches and evidence published
 
 ### Next steps
 
 - [ ] Inspect the original December 7 lab-directory endpoint alert results and verify exact saved settings
 - [ ] Validate log rotation and sustained Auditd ingestion
 - [ ] Optimize dashboard search concurrency and validate global time-range behavior
-- [ ] Validate sudoers-specific behavior and failed-operation coverage; tune sensitive-file alerting and monitor scheduler health
+- [ ] Design safe tests for genuine sudoers content changes and failed-operation coverage; tune sensitive-file alerting and monitor scheduler health
+- [ ] Develop Linux persistence and audit tampering detections
 - [ ] Build SOC Operations Center V3 with dedicated endpoint monitoring
 - [ ] Integrate Zeek for network metadata
 - [ ] Correlate network and endpoint telemetry

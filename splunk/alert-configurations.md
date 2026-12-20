@@ -100,6 +100,12 @@ index=auditd "type=SYSCALL"
 
 See the [account lifecycle investigation](../investigations/004-linux-sensitive-file-detection.md) for safe reproduction, observations and limitations. The screenshot evidence records the configured window, schedule and action through the observed saved search results and trigger history; no raw savedsearches.conf export was taken.
 
+### V1.2 follow-up (December 20)
+
+Two directory rules now share `sudoers_changes`, expanding the monitored scope to `/etc/sudoers.d/` without changing this saved alert. The primary file self-referencing `chmod` test yielded one High result in the saved 14:33–14:38 window; the directory file lifecycle test yielded two High results in the saved 14:48–14:53 window. These windows are consistent with the 14:40 and 14:55 runs; separate trigger-history rows were not captured. Post-reboot fresh telemetry was verified manually. A new scheduled alert was not created for the broad privileged command hunting query.
+
+[Privileged activity case study and evidence](../investigations/005-linux-privileged-activity-monitoring.md).
+
 ## Future alerts
 
-Validate sudoers-specific behavior and failed-operation coverage separately; tune legitimate administrator activity and monitor skipped searches, late arrivals and log rotation. Individual category alerts are not deployed; the consolidated alert covers the four configured keys, with three individually exercised in this milestone. Stagger schedules where needed to reduce contention.
+Validate safe coverage of content changes and failed operations separately; tune legitimate administrator activity and monitor skipped searches, late arrivals and log rotation. Individual category alerts are not deployed; the consolidated alert covers the four configured keys, with all four exercised across V1.1 and V1.2 (sudoers attribute and directory activity, not genuine policy changes). Stagger schedules where needed to reduce contention.

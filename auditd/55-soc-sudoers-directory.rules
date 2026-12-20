@@ -1,0 +1,4 @@
+# SOC Lab - Sudoers directory monitoring
+
+-a always,exit -F arch=b64 -F dir=/etc/sudoers.d/ -F perm=wa -k sudoers_changes
+-a always,exit -F arch=b32 -F dir=/etc/sudoers.d/ -F perm=wa -k sudoers_changes

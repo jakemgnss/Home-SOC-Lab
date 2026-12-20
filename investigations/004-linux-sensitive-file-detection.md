@@ -106,3 +106,7 @@ The initiating UID and effective root UID, expected command names, authorized ch
 - The static High alert severity is independent of the per-result classification. The prior December 7 lab-directory alert still has an uninspected saved result; this milestone validated the new sensitive-file alert instead.
 
 Related: [Auditd integration](../auditd/README.md) · [SPL queries 10–12](../splunk/auditd-detection-queries.spl) · [Alert settings](../splunk/alert-configurations.md).
+
+## V1.2 follow-up
+
+[Investigation 005 — Privileged activity monitoring](005-linux-privileged-activity-monitoring.md) documents the subsequent sudoers attribute test, drop-in directory coverage and post-reboot ingestion, completing behavior validation across all four configured sensitive-file rule keys. A later `getent` baseline confirmed the account and group were absent. Failed-operation and true sudoers content-change coverage remain untested.

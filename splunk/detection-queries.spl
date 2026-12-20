@@ -106,4 +106,35 @@ index=_internal source=*license_usage.log type=Usage
 | table _time MB
 | sort _time
 
+# 11 — Structured sudo command attribution
+# Time: Last 60 minutes. Sudo command log is not proof of successful execution.
+index=linux source="/var/log/auth.log" "sudo" "COMMAND="
+| rex field=_raw "sudo:\s+(?<actor>[^:\s]+)\s*:"
+| rex field=_raw "USER=(?<run_as>[^;]+)"
+| rex field=_raw "COMMAND=(?<command>.+)$"
+| eval run_as=trim(run_as)
+| where isnotnull(command)
+| table _time host actor run_as command
+| sort - _time
+
+# 12 — Privileged activity hunting
+# Time: Last 60 minutes. Command categories are hunting leads, not malicious classifications.
+index=linux source="/var/log/auth.log" "sudo" "COMMAND="
+| rex field=_raw "sudo:\s+(?<actor>[^:\s]+)\s*:"
+| rex field=_raw "USER=(?<run_as>[^;]+)"
+| rex field=_raw "COMMAND=(?<command>.+)$"
+| rex field=command "^(?<executable>\S+)"
+| eval utility=replace(executable,".*/","")
+| eval run_as=trim(run_as)
+| eval category=case(
+    in(utility,"bash","sh","zsh","dash","su"),"Elevated shell",
+    in(utility,"useradd","userdel","usermod","passwd","gpasswd"),"Identity administration",
+    in(utility,"auditctl","augenrules"),"Audit administration",
+    utility="visudo","Privilege configuration",
+    in(utility,"chmod","chown") AND like(command,"%/etc/sudoers%"),"Sensitive permission operation",
+    true(),"Other")
+| where run_as="root" AND category!="Other"
+| table _time host actor category command
+| sort - _time
+
 # End of validated library. Run independently, not as one pipeline.
